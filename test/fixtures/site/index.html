@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>AEOLint fixture page</title>
+    <meta name="description" content="A small static fixture used by the AEOLint CLI test suite to exercise the local-directory audit path end to end." />
+    <link rel="canonical" href="https://example.com/" />
+    <script type="application/ld+json">
+      { "@context": "https://schema.org", "@type": "Article", "headline": "AEOLint fixture page" }
+    </script>
+  </head>
+  <body>
+    <h1>AEOLint fixture page</h1>
+    <p>
+      This fixture exists so the CLI test suite has a real directory to audit. It
+      carries a title, a description, a canonical URL and a JSON-LD block, so the
+      rules that need those elements pass, while the deliberately missing pieces
+      (no OpenGraph tags, no llms.txt summary) show up as findings.
+    </p>
+    <h2>What does this page demonstrate?</h2>
+    <p>
+      It demonstrates that the local-directory path reads index.html, that the
+      sibling robots.txt and sitemap.xml are picked up, and that a missing
+      llms.txt is reported as a finding rather than silently ignored.
+    </p>
+    <h4>And why does the fourth level matter?</h4>
+    <p>
+      Because a heading that skips a level is itself a finding, and the fixture
+      needs one to prove the rule fires on local input just as it does on a
+      live URL. This heading jumps from h2 to h4 on purpose.
+    </p>
+    <img src="/diagram.png" alt="A diagram of the audit pipeline" />
+  </body>
+</html>
