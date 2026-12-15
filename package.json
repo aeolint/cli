@@ -16,26 +16,28 @@
   "license": "MIT OR Apache-2.0",
   "type": "module",
   "bin": {
-    "aeolint": "bin/aeolint.mjs"
+    "aeolint": "dist/aeolint.mjs"
   },
   "exports": {
     ".": "./src/index.js"
   },
   "files": [
-    "bin",
-    "src",
+    "dist",
     "README.md"
   ],
   "scripts": {
     "test": "node --test 'test/**/*.test.js'",
     "typecheck": "tsc --noEmit",
-    "check": "node --check bin/aeolint.mjs && npm run test"
+    "check": "node --check bin/aeolint.mjs && npm run test",
+    "bundle": "esbuild bin/aeolint.mjs --bundle --platform=node --target=node18 --format=esm --outfile=dist/aeolint.mjs",
+    "prepack": "npm run bundle"
   },
   "dependencies": {
     "@aeolint/core": "file:../sdk"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
+    "esbuild": "^0.28.2",
     "typescript": "^5.7.2"
   },
   "publishConfig": {
