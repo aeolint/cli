@@ -1,3 +1,6 @@
 node_modules/
 *.log
 .DS_Store
+
+# 打包产物 —— prepack 时生成,不进版本库
+dist/
