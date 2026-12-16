@@ -1,0 +1,48 @@
+name: publish-npm
+
+# 用 npm 的 trusted publishing（OIDC）发版 —— CI 里不用长命 token。
+#
+# npm 侧要先把这个仓与这个工作流登记成 trusted publisher。
+#
+# 包里带的是**打好的单文件**（esbuild 把引擎一起打进去，64 KB），
+# 所以发版不需要 Rust 工具链，也不需要构建什么。
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # npm 11.5.1+ 才认 OIDC 的 trusted publishing
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+
+      # 引擎是 file: 依赖（本地兄弟仓），CI 上没有 —— 先把引擎打进包里
+      - name: 把引擎打进包
+        run: |
+          set -euo pipefail
+          cd ../sdk
+          npm ci --no-audit --no-fund
+          npm run build
+          cd - >/dev/null
+          rm -rf node_modules/@aeolint/core
+          mkdir -p node_modules/@aeolint/core
+          cp -r ../sdk/dist/. node_modules/@aeolint/core/
+          cp ../sdk/package.json node_modules/@aeolint/core/package.json
+
+      - run: npm install --no-audit --no-fund --ignore-scripts
+      - run: npm run bundle
+      - run: npm publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
