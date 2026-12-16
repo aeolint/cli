@@ -1,5 +1,5 @@
 {
-  "name": "aeolint",
+  "name": "aeolint-cli",
   "version": "0.1.0",
   "description": "AEOLint — The all-in-one linter for SEO, AEO and GEO. Audit your website for Google, ChatGPT and Perplexity.",
   "keywords": [
@@ -32,7 +32,9 @@
     "bundle": "esbuild bin/aeolint.mjs --bundle --platform=node --target=node18 --format=esm --outfile=dist/aeolint.mjs",
     "prepack": "npm run bundle",
     "publish:unscoped": "node scripts/publish.mjs aeolint",
-    "publish:scoped": "node scripts/publish.mjs @aeolint/cli"
+    "publish:scoped": "node scripts/publish.mjs @aeolint/cli",
+    "publish:cli": "node scripts/publish.mjs aeolint-cli",
+    "publish:bare": "node scripts/publish.mjs aeolint"
   },
   "dependencies": {},
   "devDependencies": {
