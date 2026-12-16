@@ -78,7 +78,7 @@ function report() {
  */
 const EXPECTED = `# AEOLint report — https://example.com
 
-Score 88/100 (B) · 1 of 34 rules fired · Errors 1 · Warnings 0 · Infos 0
+Score 88/100 (B) · 1 of 39 rules fired · Errors 1 · Warnings 0 · Infos 0
 
 ## Errors (1)
 
@@ -89,16 +89,16 @@ Score 88/100 (B) · 1 of 34 rules fired · Errors 1 · Warnings 0 · Infos 0
 `;
 
 test('the brief has the agreed shape', () => {
-  assert.equal(renderMarkdown(report(), 34), EXPECTED);
+  assert.equal(renderMarkdown(report(), 39), EXPECTED);
 });
 
 test('the brief opens with the target and the score', () => {
-  const lines = renderMarkdown(report(), 34).split('\n');
+  const lines = renderMarkdown(report(), 39).split('\n');
   assert.equal(lines[0], '# AEOLint report — https://example.com');
   assert.equal(lines[1], '');
   assert.equal(
     lines[2],
-    'Score 88/100 (B) · 1 of 34 rules fired · Errors 1 · Warnings 0 · Infos 0',
+    'Score 88/100 (B) · 1 of 39 rules fired · Errors 1 · Warnings 0 · Infos 0',
   );
 });
 
@@ -127,7 +127,7 @@ test('the sections come in error warning info order', () => {
       suggestion: 'fix.',
     },
   ];
-  const md = renderMarkdown(r, 34);
+  const md = renderMarkdown(r, 39);
 
   assert.ok(md.indexOf('## Errors') < md.indexOf('## Warnings'), md);
   assert.ok(md.indexOf('## Warnings') < md.indexOf('## Infos'), md);
@@ -144,7 +144,7 @@ test('a missing detail omits its line entirely', () => {
       suggestion: 'Add a unique <title> of 10-60 characters.',
     },
   ];
-  const md = renderMarkdown(r, 34);
+  const md = renderMarkdown(r, 39);
 
   // The fix is there; the location and the example are not.
   assert.ok(md.includes('  - Fix: Add a unique <title> of 10-60 characters.\n'));
@@ -167,7 +167,7 @@ test('a multi-line example is collapsed onto one line', () => {
         '<meta property="og:title" content="...">\n<meta property="og:image" content="...">',
     },
   ];
-  const md = renderMarkdown(r, 34);
+  const md = renderMarkdown(r, 39);
 
   // One line, with the newline turned into a literal escape.
   const line = md.split('\n').find((l) => l.startsWith('  - Example:'));
@@ -184,11 +184,11 @@ test('a report without findings has no sections', () => {
   r.score = 100;
   r.grade = 'A';
 
-  const md = renderMarkdown(r, 34);
+  const md = renderMarkdown(r, 39);
   assert.equal(
     md,
     '# AEOLint report — https://example.com\n\n' +
-      'Score 100/100 (A) · 0 of 34 rules fired · Errors 0 · Warnings 0 · Infos 0\n',
+      'Score 100/100 (A) · 0 of 39 rules fired · Errors 0 · Warnings 0 · Infos 0\n',
   );
   assert.ok(!md.includes('## Errors'));
   assert.ok(!md.includes('## Warnings'));
@@ -199,7 +199,7 @@ test('check: --markdown emits the brief', async () => {
   const { code, out } = await run(['check', FIXTURE, '--markdown']);
 
   assert.ok(out.startsWith('# AEOLint report — '), out.slice(0, 80));
-  assert.match(out, /^Score \d+\/100 \([A-F]\) · \d+ of 34 rules fired · Errors \d+ · Warnings \d+ · Infos \d+$/m);
+  assert.match(out, /^Score \d+\/100 \([A-F]\) · \d+ of 39 rules fired · Errors \d+ · Warnings \d+ · Infos \d+$/m);
   // The fixture has no llms.txt, so that rule must fire.
   assert.match(out, /aeo\/llms-txt-missing/);
   // The fixture ships a robots.txt and a sitemap.xml, so those must not fire.
