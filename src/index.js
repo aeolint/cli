@@ -12,6 +12,7 @@ import {
   severityOverride,
   writeStarterConfig,
 } from './config.js';
+import { checkLlmsLinks } from './links.js';
 import { buildJsonReport, renderMarkdown, renderTerminal } from './report.js';
 import { isUrl, loadSite } from './site.js';
 
@@ -40,6 +41,10 @@ Options for check:
   --json                              Emit a machine-readable JSON report.
   --markdown                          Emit a Markdown report brief, written for an agent to
                                       act on. Cannot be combined with --json.
+  --query <question>                  Ask whether the page covers this question.
+  --check-links                       Check that the links in /llms.txt actually open.
+  --link-status <file>                A JSON file mapping each llms.txt link to the HTTP status it
+                                      returned. The engine never fetches anything itself.
   --config <path>                     Use a specific aeolint.config.json.
   --fail-under <score>                Exit with code 1 when the score drops below this value.
 
@@ -63,6 +68,9 @@ export function parseArgs(argv) {
     preset: 'recommended',
     json: false,
     markdown: false,
+    query: undefined,
+    checkLinks: false,
+    linkStatusFile: null,
     config: null,
     failUnder: undefined,
     force: false,
@@ -78,9 +86,24 @@ export function parseArgs(argv) {
       case '--markdown':
         opts.markdown = true;
         break;
+      case '--check-links':
+        opts.checkLinks = true;
+        break;
+      case '--link-status': {
+        const value = argv[++i];
+        if (value === undefined) throw new Error('--link-status needs a value');
+        opts.linkStatusFile = value;
+        break;
+      }
       case '--force':
         opts.force = true;
         break;
+      case '--query': {
+        const value = argv[++i];
+        if (value === undefined) throw new Error('--query needs a value');
+        opts.query = value;
+        break;
+      }
       case '--preset': {
         const value = argv[++i];
         if (value === undefined) throw new Error('--preset needs a value');
@@ -213,7 +236,37 @@ export async function runCheck(opts, io = defaultIo()) {
     );
   }
 
-  const report = audit(site, { preset: opts.preset });
+  // The llms.txt links, when the user asked us to check them.
+  //
+  // An llms.txt that was never fetched has no links to check, so the check
+  // is skipped rather than reported as "every link is dead".
+  // The engine does no network I/O: whatever the caller checked comes in
+  // as an input. `undefined` means "nothing was checked" — the link rule
+  // stays quiet rather than calling every link broken.
+  let linkStatus;
+  if (opts.checkLinks) {
+    const llms = site.resources?.llms;
+    if (llms && llms.body !== null && llms.error === undefined) {
+      linkStatus = await checkLlmsLinks(llms.body);
+    }
+  }
+  if (opts.linkStatusFile) {
+    const { readFile } = await import('node:fs/promises');
+    const raw = await readFile(opts.linkStatusFile, 'utf8');
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (err) {
+      throw new Error(`invalid link status map in ${opts.linkStatusFile}: ${err.message}`);
+    }
+    linkStatus = { ...(linkStatus ?? {}), ...parsed };
+  }
+
+  const report = audit(site, {
+    preset: opts.preset,
+    query: opts.query,
+    linkStatus,
+  });
 
   // The config may switch a family off entirely, which the preset alone
   // cannot express.
