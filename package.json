@@ -1,6 +1,6 @@
 {
   "name": "aeolint-cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "AEOLint — The all-in-one linter for SEO, AEO and GEO. Audit your website for Google, ChatGPT and Perplexity.",
   "keywords": [
     "seo",
@@ -16,6 +16,7 @@
   "license": "MIT OR Apache-2.0",
   "type": "module",
   "bin": {
+    "aeolint-cli": "dist/aeolint.mjs",
     "aeolint": "dist/aeolint.mjs"
   },
   "exports": {
