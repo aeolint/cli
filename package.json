@@ -30,15 +30,16 @@
     "typecheck": "tsc --noEmit",
     "check": "node --check bin/aeolint.mjs && npm run test",
     "bundle": "esbuild bin/aeolint.mjs --bundle --platform=node --target=node18 --format=esm --outfile=dist/aeolint.mjs",
-    "prepack": "npm run bundle"
+    "prepack": "npm run bundle",
+    "publish:unscoped": "node scripts/publish.mjs aeolint",
+    "publish:scoped": "node scripts/publish.mjs @aeolint/cli"
   },
-  "dependencies": {
-    "@aeolint/core": "file:../sdk"
-  },
+  "dependencies": {},
   "devDependencies": {
     "@types/node": "^22.10.2",
     "esbuild": "^0.28.2",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "@aeolint/core": "file:../sdk"
   },
   "publishConfig": {
     "access": "public"
