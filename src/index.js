@@ -3,6 +3,7 @@
  */
 
 import { audit, presetIncludesFamily } from '@aeolint/core';
+import path from 'node:path';
 
 import {
   discoverConfig,
@@ -11,7 +12,7 @@ import {
   severityOverride,
   writeStarterConfig,
 } from './config.js';
-import { buildJsonReport, renderTerminal } from './report.js';
+import { buildJsonReport, renderMarkdown, renderTerminal } from './report.js';
 import { isUrl, loadSite } from './site.js';
 
 export const VERSION = '0.1.0';
@@ -37,6 +38,8 @@ Commands:
 Options for check:
   --preset <recommended|seo|aeo|geo>  Which rule set to run. Default: recommended.
   --json                              Emit a machine-readable JSON report.
+  --markdown                          Emit a Markdown report brief, written for an agent to
+                                      act on. Cannot be combined with --json.
   --config <path>                     Use a specific aeolint.config.json.
   --fail-under <score>                Exit with code 1 when the score drops below this value.
 
@@ -59,6 +62,7 @@ export function parseArgs(argv) {
     target: null,
     preset: 'recommended',
     json: false,
+    markdown: false,
     config: null,
     failUnder: undefined,
     force: false,
@@ -70,6 +74,9 @@ export function parseArgs(argv) {
     switch (arg) {
       case '--json':
         opts.json = true;
+        break;
+      case '--markdown':
+        opts.markdown = true;
         break;
       case '--force':
         opts.force = true;
@@ -131,6 +138,11 @@ export function parseArgs(argv) {
       throw new Error('`check` needs a URL or a directory');
     }
     opts.target = rest[1];
+    // One report format at a time. The Rust CLI rejects the same
+    // combination (clap's `conflicts_with`), and the two must agree.
+    if (opts.json && opts.markdown) {
+      throw new Error('`--json` and `--markdown` cannot be used together');
+    }
   }
 
   return opts;
@@ -145,6 +157,22 @@ export function parseArgs(argv) {
  */
 function configSearchStart(target) {
   return isUrl(target) ? process.cwd() : target;
+}
+
+/**
+ * How the target is named in the report.
+ *
+ * A URL is reported as it was given. A local directory is reported by its
+ * absolute path: a relative path only means something relative to the shell
+ * that ran the command, and a report gets read elsewhere. The Rust CLI
+ * resolves the same way, so the two agree.
+ *
+ * @param {string} target
+ * @returns {string}
+ */
+export function targetLabel(target) {
+  if (isUrl(target)) return target;
+  return path.resolve(target);
 }
 
 /**
@@ -202,7 +230,7 @@ export async function runCheck(opts, io = defaultIo()) {
 
   const jsonReport = buildJsonReport({
     version: VERSION,
-    target: opts.target,
+    target: targetLabel(opts.target),
     preset: opts.preset,
     report: { ...report, findings, score: scored.score, grade: scored.grade, counts: scored.counts },
     response: { status: site.page.status, headers: site.page.headers },
@@ -210,6 +238,8 @@ export async function runCheck(opts, io = defaultIo()) {
 
   if (opts.json) {
     io.out(`${JSON.stringify(jsonReport, null, 2)}\n`);
+  } else if (opts.markdown) {
+    io.out(renderMarkdown(jsonReport, report.rulesTotal));
   } else {
     io.out(renderTerminal(jsonReport));
   }

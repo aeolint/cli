@@ -51,6 +51,12 @@ Emit machine-readable JSON (for CI, or for an agent to consume):
 aeolint check https://example.com --json
 ```
 
+Emit a Markdown brief for another agent to act on:
+
+```bash
+aeolint check https://example.com --markdown
+```
+
 Write a starter configuration file:
 
 ```bash
@@ -62,7 +68,8 @@ aeolint init
 | Flag | Description |
 |---|---|
 | `--preset <recommended\|seo\|aeo\|geo>` | Which rule set to run. Default: `recommended`. |
-| `--json` | Emit a structured JSON report instead of the terminal report. |
+| `--json` | Emit a structured JSON report instead of the terminal report. Cannot be combined with `--markdown`. |
+| `--markdown` | Emit a Markdown report brief, written for an agent to act on. Cannot be combined with `--json`. |
 | `--config <path>` | Use a specific `aeolint.config.json`. |
 | `--fail-under <score>` | Exit with code 1 when the score drops below this value. |
 | `--force` | (`aeolint init` only) Overwrite an existing config file. |
@@ -204,6 +211,32 @@ agent to consume.
   ]
 }
 ```
+
+## Markdown output
+
+`--markdown` emits a brief written for **another agent to act on**. Paste it
+into an agent session and the agent has everything it needs: what is wrong,
+where it is, and what the fix looks like.
+
+```markdown
+# AEOLint report — https://example.com
+
+Score 88/100 (B) · 16 of 34 rules fired · Errors 3 · Warnings 4 · Infos 9
+
+## Errors (3)
+
+- **seo/description-missing** — The page has no meta description.
+  - Fix: Add a <meta name="description"> of 50-160 characters.
+  - Location: head > meta[name=description]
+  - Example: <meta name="description" content="A concise 50-160 character summary of this page.">
+```
+
+The findings are grouped by severity — errors first, then warnings, then
+infos — and each one carries a `Fix`, a `Location` and an `Example`. A
+detail the rule does not provide is left out entirely rather than written
+as `none`.
+
+The Rust CLI renders the same bytes for the same audit.
 
 ## Development
 

@@ -1,5 +1,6 @@
 /**
- * Report rendering: the human-readable terminal report and the JSON report.
+ * Report rendering: the human-readable terminal report, the JSON report and
+ * the Markdown report.
  *
  * The terminal report deliberately mirrors the Rust CLI byte for byte where
  * it can. Two implementations of one product should read the same — a user
@@ -94,4 +95,99 @@ export function renderTerminal(jsonReport) {
   }
 
   return out;
+}
+
+/**
+ * Render the Markdown report (`--markdown`).
+ *
+ * This is the **agent-facing** report: the whole point is that somebody
+ * can paste the output into their own agent session and have it act on the
+ * findings without re-reading the JSON.
+ *
+ * The format is fixed and mirrored byte for byte by the Rust CLI
+ * (`crates/aeolint/src/report.rs`). Two implementations, one product — the
+ * same audit must read the same to a machine and to a human.
+ *
+ * The shape:
+ *
+ * ```text
+ * # AEOLint report — <target>
+ *
+ * Score 88/100 (B) · 16 of 31 rules fired · Errors 3 · Warnings 4 · Infos 9
+ *
+ * ## Errors (3)
+ *
+ * - **seo/description-missing** — The page has no meta description.
+ *   - Fix: Add a <meta name="description"> of 50-160 characters.
+ *   - Location: head > meta[name=description]
+ *   - Example: <meta name="description" content="...">
+ * ```
+ *
+ * The optional `Fix` / `Location` / `Example` lines are omitted entirely
+ * when the finding has no such value — a line saying `none` is noise, and
+ * an agent reading the brief should not have to special-case it.
+ *
+ * @param {object} jsonReport
+ * @param {number} rulesTotal how many rules the preset ran in total
+ * @returns {string}
+ */
+export function renderMarkdown(jsonReport, rulesTotal) {
+  let out = '';
+
+  out += `# AEOLint report — ${jsonReport.target}\n\n`;
+  out +=
+    `Score ${jsonReport.score}/100 (${jsonReport.grade}) · ` +
+    `${jsonReport.summary.total} of ${rulesTotal} rules fired · ` +
+    `Errors ${jsonReport.summary.errors} · ` +
+    `Warnings ${jsonReport.summary.warnings} · ` +
+    `Infos ${jsonReport.summary.infos}\n`;
+
+  for (const severity of ['error', 'warning', 'info']) {
+    const group = jsonReport.findings.filter((f) => f.severity === severity);
+    if (group.length === 0) continue;
+    out += `\n## ${SEVERITY_PLURAL[severity]} (${group.length})\n\n`;
+    for (const f of group) {
+      out += `- **${f.rule_id}** — ${f.message}\n`;
+      if (f.suggestion) {
+        out += `  - Fix: ${f.suggestion}\n`;
+      }
+      if (f.location) {
+        out += `  - Location: ${f.location}\n`;
+      }
+      if (f.example) {
+        out += `  - Example: ${oneLine(f.example)}\n`;
+      }
+    }
+  }
+
+  return out;
+}
+
+/**
+ * The section heading for a severity: `Errors`, `Warnings`, `Infos`.
+ *
+ * The Markdown report uses the plural form as the section title, because
+ * the heading introduces a list of things. The terminal report uses the
+ * singular (`Error (3):`) because it is a label on a count.
+ */
+const SEVERITY_PLURAL = {
+  error: 'Errors',
+  warning: 'Warnings',
+  info: 'Infos',
+};
+
+/**
+ * Collapse a multi-line example into a single line.
+ *
+ * The Markdown report gives every detail exactly one line, so an example
+ * that spans several lines (a block of meta tags, say) has to fit on one.
+ * Newlines become the two characters `\n` — a literal escape, not a real
+ * break — so the original structure is still recoverable by whoever reads
+ * it. The Rust side does the same thing, character for character.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+function oneLine(text) {
+  return text.replace(/\r\n/g, '\\n').replace(/\n/g, '\\n').replace(/\r/g, '\\n');
 }
