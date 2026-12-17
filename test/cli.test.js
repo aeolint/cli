@@ -307,3 +307,37 @@ test('rescore: mirrors the engine scoring', () => {
   assert.equal(none.score, 100);
   assert.equal(none.grade, 'A');
 });
+
+test('parseArgs: reads --share', () => {
+  assert.equal(parseArgs(['check', 'https://example.com', '--share']).share, true);
+});
+
+test('check: --share prints a share link', async () => {
+  const { out } = await run(['check', FIXTURE, '--share']);
+
+  assert.match(out, /Share link \(\d+ characters\):/);
+  const url = out.match(/https:\/\/www\.x-cmd\.com\/aeolint\/report\/\?r=(\S+)/);
+  assert.ok(url, 'the share link must be printed');
+  // The payload is base64url: no padding, no characters that need escaping.
+  assert.match(url[1], /^[A-Za-z0-9_-]+$/);
+});
+
+test('check: --share works together with --markdown', async () => {
+  const { out } = await run(['check', FIXTURE, '--markdown', '--share']);
+
+  // The brief comes first, then the link.
+  const brief = out.indexOf('# AEOLint report');
+  const link = out.indexOf('Share link');
+  assert.ok(brief >= 0, 'the Markdown brief must be printed');
+  assert.ok(link > brief, 'the link comes after the brief');
+});
+
+test('check: --share does not change the exit code', async () => {
+  const { code } = await run(['check', FIXTURE, '--share']);
+  assert.equal(code, 0);
+});
+
+test('check: --share honours --fail-under', async () => {
+  const { code } = await run(['check', FIXTURE, '--share', '--fail-under', '100']);
+  assert.equal(code, 1);
+});
