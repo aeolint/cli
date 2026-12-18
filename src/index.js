@@ -14,6 +14,7 @@ import {
 } from './config.js';
 import { checkLlmsLinks } from './links.js';
 import { buildJsonReport, renderMarkdown, renderTerminal } from './report.js';
+import { buildShareLink, MAX_LINK_LENGTH } from './share.js';
 import { isUrl, loadSite } from './site.js';
 
 export const VERSION = '0.1.0';
@@ -45,6 +46,12 @@ Options for check:
   --check-links                       Check that the links in /llms.txt actually open.
   --link-status <file>                A JSON file mapping each llms.txt link to the HTTP status it
                                       returned. The engine never fetches anything itself.
+  --share                             Print a share link with the report in it. The report is
+                                      compressed into the URL itself — no server, no
+                                      expiry, the same link on every machine. A real
+                                      report makes a link of roughly 1 KB; past
+                                      3000 characters the CLI says so and points at the
+                                      web app, which stores a snapshot instead.
   --config <path>                     Use a specific aeolint.config.json.
   --fail-under <score>                Exit with code 1 when the score drops below this value.
 
@@ -68,6 +75,7 @@ export function parseArgs(argv) {
     preset: 'recommended',
     json: false,
     markdown: false,
+    share: false,
     query: undefined,
     checkLinks: false,
     linkStatusFile: null,
@@ -85,6 +93,9 @@ export function parseArgs(argv) {
         break;
       case '--markdown':
         opts.markdown = true;
+        break;
+      case '--share':
+        opts.share = true;
         break;
       case '--check-links':
         opts.checkLinks = true;
@@ -297,12 +308,39 @@ export async function runCheck(opts, io = defaultIo()) {
     io.out(renderTerminal(jsonReport));
   }
 
+  // The share link goes after the report, so `--markdown --share` reads as
+  // "the brief, then the link to it".
+  if (opts.share) {
+    printShareLink(jsonReport, report.rulesTotal, io);
+  }
+
   if (loaded.path) io.err(`config: ${loaded.path}\n`);
 
   if (jsonReport.summary.errors > 0) return 1;
   const threshold = opts.failUnder ?? config.failUnder;
   if (threshold !== undefined && jsonReport.score < threshold) return 1;
   return 0;
+}
+
+/**
+ * Print the share link for a report.
+ *
+ * The link carries the report itself, so there is nothing to store and
+ * nothing to expire. But a link has to survive being pasted into a chat
+ * client or an issue tracker, and very long ones get mangled — so past
+ * `MAX_LINK_LENGTH` we say so and point at the web app, which stores a
+ * snapshot and hands back a short link (30 days).
+ */
+function printShareLink(jsonReport, rulesTotal, io) {
+  const link = buildShareLink(jsonReport, rulesTotal, rulesTotal);
+  if (link.length > MAX_LINK_LENGTH) {
+    io.out(`\nShare link: too long (${link.length} characters, the limit is ${MAX_LINK_LENGTH}).\n`);
+    io.out('Run the audit on the web app to get a short link instead:\n');
+    io.out(`  https://www.x-cmd.com/aeolint/?url=${encodeURIComponent(jsonReport.target)}\n`);
+    return;
+  }
+  io.out(`\nShare link (${link.length} characters):\n`);
+  io.out(`${link.url}\n`);
 }
 
 /**
