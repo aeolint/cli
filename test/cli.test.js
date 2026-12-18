@@ -93,20 +93,19 @@ test('check: --json emits the structured report', async () => {
   assert.equal(typeof report.score, 'number');
   assert.ok(report.score >= 0 && report.score <= 100);
   assert.ok(['A', 'B', 'C', 'D', 'F'].includes(report.grade));
-  assert.equal(typeof report.summary.errors, 'number');
-  assert.equal(typeof report.summary.warnings, 'number');
-  assert.equal(typeof report.summary.infos, 'number');
-  assert.equal(report.summary.total, report.findings.length);
+  assert.equal(typeof report.counts.error, 'number');
+  assert.equal(typeof report.counts.warning, 'number');
+  assert.equal(typeof report.counts.info, 'number');
   assert.equal(report.response.status, 200);
   assert.equal(typeof report.response.headers, 'object');
   assert.ok(Array.isArray(report.findings));
 
   for (const f of report.findings) {
-    assert.equal(typeof f.rule_id, 'string');
-    assert.ok(['seo', 'aeo'].includes(f.rule_family));
+    assert.equal(typeof f.rule, 'string');
+    assert.ok(['seo', 'aeo'].includes(f.family));
     assert.ok(['error', 'warning', 'info'].includes(f.severity));
     assert.equal(typeof f.message, 'string');
-    assert.equal(typeof f.suggestion, 'string');
+    assert.equal(typeof f.fix, 'string');
   }
 
   assert.equal(code, 0);
@@ -119,9 +118,9 @@ test('check: --preset seo filters out the AEO rules', async () => {
   assert.equal(report.preset, 'seo');
   assert.ok(report.findings.length > 0);
   for (const f of report.findings) {
-    assert.equal(f.rule_family, 'seo');
+    assert.equal(f.family, 'seo');
   }
-  assert.ok(!report.findings.some((f) => f.rule_id.startsWith('aeo/')));
+  assert.ok(!report.findings.some((f) => f.rule.startsWith('aeo/')));
 });
 
 test('check: --preset aeo filters out the SEO rules', async () => {
@@ -130,9 +129,9 @@ test('check: --preset aeo filters out the SEO rules', async () => {
 
   assert.equal(report.preset, 'aeo');
   for (const f of report.findings) {
-    assert.equal(f.rule_family, 'aeo');
+    assert.equal(f.family, 'aeo');
   }
-  assert.ok(!report.findings.some((f) => f.rule_id.startsWith('seo/')));
+  assert.ok(!report.findings.some((f) => f.rule.startsWith('seo/')));
 });
 
 test('check: the presets really do change the finding set', async () => {
@@ -155,7 +154,7 @@ test('check: an error-level finding exits non-zero', async () => {
     );
     const { code, out } = await run(['check', dir, '--json']);
     const report = JSON.parse(out);
-    assert.ok(report.summary.errors > 0);
+    assert.ok(report.counts.error > 0);
     assert.equal(code, 1);
   } finally {
     await rm(dir, { recursive: true, force: true });
@@ -281,10 +280,10 @@ test('check: a config file disables rules and overrides severities', async () =>
     const report = JSON.parse(out);
 
     // The aeo family was switched off by the config.
-    assert.ok(!report.findings.some((f) => f.rule_family === 'aeo'));
+    assert.ok(!report.findings.some((f) => f.family === 'aeo'));
 
     // The severity override took effect.
-    const alt = report.findings.find((f) => f.rule_id === 'seo/img-alt-missing');
+    const alt = report.findings.find((f) => f.rule === 'seo/img-alt-missing');
     assert.ok(alt, 'the img-alt rule should still fire');
     assert.equal(alt.severity, 'warning');
   } finally {

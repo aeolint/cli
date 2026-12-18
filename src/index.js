@@ -17,7 +17,7 @@ import { buildJsonReport, renderMarkdown, renderTerminal } from './report.js';
 import { buildShareLink, MAX_LINK_LENGTH } from './share.js';
 import { isUrl, loadSite } from './site.js';
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 /** The presets `--preset` accepts. `geo` is an alias for `aeo`. */
 const PRESETS = ['recommended', 'seo', 'aeo', 'geo'];
@@ -303,7 +303,7 @@ export async function runCheck(opts, io = defaultIo()) {
   if (opts.json) {
     io.out(`${JSON.stringify(jsonReport, null, 2)}\n`);
   } else if (opts.markdown) {
-    io.out(renderMarkdown(jsonReport, report.rulesTotal));
+    io.out(renderMarkdown(jsonReport));
   } else {
     io.out(renderTerminal(jsonReport));
   }
@@ -316,7 +316,7 @@ export async function runCheck(opts, io = defaultIo()) {
 
   if (loaded.path) io.err(`config: ${loaded.path}\n`);
 
-  if (jsonReport.summary.errors > 0) return 1;
+  if (jsonReport.counts.error > 0) return 1;
   const threshold = opts.failUnder ?? config.failUnder;
   if (threshold !== undefined && jsonReport.score < threshold) return 1;
   return 0;

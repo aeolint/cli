@@ -63,13 +63,16 @@ function fixtureReport() {
     preset: r.preset,
     score: r.score,
     grade: r.grade,
-    summary: {
-      errors: r.counts.error,
-      warnings: r.counts.warning,
-      infos: r.counts.info,
-      total: r.findings.length,
-    },
-    findings: r.findings,
+    counts: r.counts,
+    findings: r.findings.map((f) => ({
+      rule: f.rule_id,
+      family: f.rule_family,
+      severity: f.severity,
+      message: f.message,
+      fix: f.suggestion,
+      ...(f.example === null ? {} : { example: f.example }),
+      ...(f.location === null ? {} : { location: f.location }),
+    })),
   };
 }
 

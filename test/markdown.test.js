@@ -56,15 +56,17 @@ function report() {
     preset: 'recommended',
     score: 88,
     grade: 'B',
-    summary: { errors: 1, warnings: 0, infos: 0, total: 1 },
+    counts: { error: 1, warning: 0, info: 0 },
+    rulesTotal: 40,
+    rulesChecked: 40,
     response: { status: 200, headers: {} },
     findings: [
       {
-        rule_id: 'seo/description-missing',
-        rule_family: 'seo',
+        rule: 'seo/description-missing',
+        family: 'seo',
         severity: 'error',
         message: 'The page has no meta description.',
-        suggestion: 'Add a <meta name="description"> of 50-160 characters.',
+        fix: 'Add a <meta name="description"> of 50-160 characters.',
         location: 'head > meta[name=description]',
         example:
           '<meta name="description" content="A concise 50-160 character summary of this page.">',
@@ -89,11 +91,11 @@ Score 88/100 (B) · 1 of 40 rules fired · Errors 1 · Warnings 0 · Infos 0
 `;
 
 test('the brief has the agreed shape', () => {
-  assert.equal(renderMarkdown(report(), 40), EXPECTED);
+  assert.equal(renderMarkdown(report()), EXPECTED);
 });
 
 test('the brief opens with the target and the score', () => {
-  const lines = renderMarkdown(report(), 40).split('\n');
+  const lines = renderMarkdown(report()).split('\n');
   assert.equal(lines[0], '# AEOLint report — https://example.com');
   assert.equal(lines[1], '');
   assert.equal(
@@ -106,28 +108,28 @@ test('the sections come in error warning info order', () => {
   const r = report();
   r.findings = [
     {
-      rule_id: 'aeo/tldr-missing',
-      rule_family: 'aeo',
+      rule: 'aeo/tldr-missing',
+      family: 'aeo',
       severity: 'info',
       message: 'info one.',
-      suggestion: 'fix.',
+      fix: 'fix.',
     },
     {
-      rule_id: 'seo/title-length',
-      rule_family: 'seo',
+      rule: 'seo/title-length',
+      family: 'seo',
       severity: 'warning',
       message: 'warning one.',
-      suggestion: 'fix.',
+      fix: 'fix.',
     },
     {
-      rule_id: 'seo/title-missing',
-      rule_family: 'seo',
+      rule: 'seo/title-missing',
+      family: 'seo',
       severity: 'error',
       message: 'error one.',
-      suggestion: 'fix.',
+      fix: 'fix.',
     },
   ];
-  const md = renderMarkdown(r, 40);
+  const md = renderMarkdown(r);
 
   assert.ok(md.indexOf('## Errors') < md.indexOf('## Warnings'), md);
   assert.ok(md.indexOf('## Warnings') < md.indexOf('## Infos'), md);
@@ -137,14 +139,14 @@ test('a missing detail omits its line entirely', () => {
   const r = report();
   r.findings = [
     {
-      rule_id: 'seo/title-missing',
-      rule_family: 'seo',
+      rule: 'seo/title-missing',
+      family: 'seo',
       severity: 'error',
       message: 'The page has no <title> element.',
-      suggestion: 'Add a unique <title> of 10-60 characters.',
+      fix: 'Add a unique <title> of 10-60 characters.',
     },
   ];
-  const md = renderMarkdown(r, 40);
+  const md = renderMarkdown(r);
 
   // The fix is there; the location and the example are not.
   assert.ok(md.includes('  - Fix: Add a unique <title> of 10-60 characters.\n'));
@@ -158,16 +160,16 @@ test('a multi-line example is collapsed onto one line', () => {
   const r = report();
   r.findings = [
     {
-      rule_id: 'seo/opengraph-missing',
-      rule_family: 'seo',
+      rule: 'seo/opengraph-missing',
+      family: 'seo',
       severity: 'warning',
       message: 'Missing OpenGraph meta tag(s).',
-      suggestion: 'Add all three.',
+      fix: 'Add all three.',
       example:
         '<meta property="og:title" content="...">\n<meta property="og:image" content="...">',
     },
   ];
-  const md = renderMarkdown(r, 40);
+  const md = renderMarkdown(r);
 
   // One line, with the newline turned into a literal escape.
   const line = md.split('\n').find((l) => l.startsWith('  - Example:'));
@@ -180,11 +182,11 @@ test('a multi-line example is collapsed onto one line', () => {
 test('a report without findings has no sections', () => {
   const r = report();
   r.findings = [];
-  r.summary = { errors: 0, warnings: 0, infos: 0, total: 0 };
+  r.counts = { error: 0, warning: 0, info: 0 };
   r.score = 100;
   r.grade = 'A';
 
-  const md = renderMarkdown(r, 40);
+  const md = renderMarkdown(r);
   assert.equal(
     md,
     '# AEOLint report — https://example.com\n\n' +

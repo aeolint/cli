@@ -13,33 +13,33 @@ const BAR_WIDTH = 30;
 /**
  * The JSON report — the stable, machine-readable shape.
  *
- * The field names match the Rust CLI's `--json` output (`rule_id`,
- * `rule_family`, `suggestion`) so that CI gates written against one work
+ * The field names match the Rust CLI's `--json` output (`rule`,
+ * `family`, `fix`) so that CI gates written against one work
  * against the other.
  */
 export function buildJsonReport({ version, target, preset, report, response }) {
+  // 形状与 Rust CLI 的 `--json` **逐字一致** —— 也与 SDK 的 `audit()` 一致。
+  // 键的顺序也是形状的一部分：接这份 JSON 的脚本不该因为字段顺序变了而炸。
   return {
     version,
     target,
     preset,
     score: report.score,
     grade: report.grade,
-    summary: {
-      errors: report.counts.error,
-      warnings: report.counts.warning,
-      infos: report.counts.info,
-      total: report.findings.length,
-    },
+    counts: report.counts,
+    rulesTotal: report.rulesTotal,
+    rulesChecked: report.rulesChecked,
     response: {
       status: response.status,
       headers: response.headers,
     },
+    page: report.page,
     findings: report.findings.map((f) => ({
-      rule_id: f.rule,
-      rule_family: f.family,
+      rule: f.rule,
+      family: f.family,
       severity: f.severity,
       message: f.message,
-      suggestion: f.fix ?? '',
+      fix: f.fix ?? '',
       ...(f.example === undefined ? {} : { example: f.example }),
       ...(f.location === undefined ? {} : { location: f.location }),
     })),
@@ -66,7 +66,7 @@ export function renderTerminal(jsonReport) {
   );
   const bar = `${'#'.repeat(filled)}${'.'.repeat(BAR_WIDTH - filled)}`;
   out += `Score: ${jsonReport.score}/100 (grade ${jsonReport.grade})  [${bar}]\n`;
-  out += `Errors: ${jsonReport.summary.errors}  Warnings: ${jsonReport.summary.warnings}  Infos: ${jsonReport.summary.infos}\n\n`;
+  out += `Errors: ${jsonReport.counts.error}  Warnings: ${jsonReport.counts.warning}  Infos: ${jsonReport.counts.info}\n\n`;
 
   if (jsonReport.findings.length === 0) {
     out += 'No findings. Nice work!\n';
@@ -80,8 +80,8 @@ export function renderTerminal(jsonReport) {
     out += `${title} (${group.length}):\n`;
     out += `${'-'.repeat(title.length + 4)}\n`;
     for (const f of group) {
-      out += `  [${f.rule_id}] ${f.message}\n`;
-      out += `      fix: ${f.suggestion}\n`;
+      out += `  [${f.rule}] ${f.message}\n`;
+      out += `      fix: ${f.fix}\n`;
       if (f.example) {
         for (const line of f.example.split('\n')) {
           out += `      | ${line}\n`;
@@ -131,25 +131,25 @@ export function renderTerminal(jsonReport) {
  * @param {number} rulesTotal how many rules the preset ran in total
  * @returns {string}
  */
-export function renderMarkdown(jsonReport, rulesTotal) {
+export function renderMarkdown(jsonReport) {
   let out = '';
 
   out += `# AEOLint report — ${jsonReport.target}\n\n`;
   out +=
     `Score ${jsonReport.score}/100 (${jsonReport.grade}) · ` +
-    `${jsonReport.summary.total} of ${rulesTotal} rules fired · ` +
-    `Errors ${jsonReport.summary.errors} · ` +
-    `Warnings ${jsonReport.summary.warnings} · ` +
-    `Infos ${jsonReport.summary.infos}\n`;
+    `${jsonReport.findings.length} of ${jsonReport.rulesTotal} rules fired · ` +
+    `Errors ${jsonReport.counts.error} · ` +
+    `Warnings ${jsonReport.counts.warning} · ` +
+    `Infos ${jsonReport.counts.info}\n`;
 
   for (const severity of ['error', 'warning', 'info']) {
     const group = jsonReport.findings.filter((f) => f.severity === severity);
     if (group.length === 0) continue;
     out += `\n## ${SEVERITY_PLURAL[severity]} (${group.length})\n\n`;
     for (const f of group) {
-      out += `- **${f.rule_id}** — ${f.message}\n`;
-      if (f.suggestion) {
-        out += `  - Fix: ${f.suggestion}\n`;
+      out += `- **${f.rule}** — ${f.message}\n`;
+      if (f.fix) {
+        out += `  - Fix: ${f.fix}\n`;
       }
       if (f.location) {
         out += `  - Location: ${f.location}\n`;

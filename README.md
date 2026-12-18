@@ -205,28 +205,26 @@ agent to consume.
 
 ```json
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "target": "https://example.com",
   "preset": "recommended",
   "score": 72,
   "grade": "C",
-  "summary": {
-    "errors": 1,
-    "warnings": 4,
-    "infos": 2,
-    "total": 7
-  },
+  "counts": { "error": 1, "warning": 4, "info": 2 },
+  "rulesTotal": 40,
+  "rulesChecked": 40,
   "response": {
     "status": 200,
     "headers": { "content-type": "text/html; charset=utf-8" }
   },
+  "page": { "url": "https://example.com", "status": 200, "title": "Example", "h1": ["Example"], "indexable": true, "hreflang": [], "words": 120 },
   "findings": [
     {
-      "rule_id": "seo/canonical-missing",
-      "rule_family": "seo",
+      "rule": "seo/canonical-missing",
+      "family": "seo",
       "severity": "error",
       "message": "The page has no <link rel=\"canonical\"> element.",
-      "suggestion": "Add an absolute canonical URL pointing at this page.",
+      "fix": "Add an absolute canonical URL pointing at this page.",
       "example": "<link rel=\"canonical\" href=\"https://example.com/page\">",
       "location": "head > link[rel=canonical]"
     }
