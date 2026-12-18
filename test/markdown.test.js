@@ -78,7 +78,7 @@ function report() {
  */
 const EXPECTED = `# AEOLint report — https://example.com
 
-Score 88/100 (B) · 1 of 39 rules fired · Errors 1 · Warnings 0 · Infos 0
+Score 88/100 (B) · 1 of 40 rules fired · Errors 1 · Warnings 0 · Infos 0
 
 ## Errors (1)
 
@@ -98,7 +98,7 @@ test('the brief opens with the target and the score', () => {
   assert.equal(lines[1], '');
   assert.equal(
     lines[2],
-    'Score 88/100 (B) · 1 of 39 rules fired · Errors 1 · Warnings 0 · Infos 0',
+    'Score 88/100 (B) · 1 of 40 rules fired · Errors 1 · Warnings 0 · Infos 0',
   );
 });
 
@@ -188,7 +188,7 @@ test('a report without findings has no sections', () => {
   assert.equal(
     md,
     '# AEOLint report — https://example.com\n\n' +
-      'Score 100/100 (A) · 0 of 39 rules fired · Errors 0 · Warnings 0 · Infos 0\n',
+      'Score 100/100 (A) · 0 of 40 rules fired · Errors 0 · Warnings 0 · Infos 0\n',
   );
   assert.ok(!md.includes('## Errors'));
   assert.ok(!md.includes('## Warnings'));
@@ -199,7 +199,7 @@ test('check: --markdown emits the brief', async () => {
   const { code, out } = await run(['check', FIXTURE, '--markdown']);
 
   assert.ok(out.startsWith('# AEOLint report — '), out.slice(0, 80));
-  assert.match(out, /^Score \d+\/100 \([A-F]\) · \d+ of 39 rules fired · Errors \d+ · Warnings \d+ · Infos \d+$/m);
+  assert.match(out, /^Score \d+\/100 \([A-F]\) · \d+ of 40 rules fired · Errors \d+ · Warnings \d+ · Infos \d+$/m);
   // The fixture has no llms.txt, so that rule must fire.
   assert.match(out, /aeo\/llms-txt-missing/);
   // The fixture ships a robots.txt and a sitemap.xml, so those must not fire.
