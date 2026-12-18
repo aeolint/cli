@@ -89,11 +89,11 @@ Score 88/100 (B) · 1 of 40 rules fired · Errors 1 · Warnings 0 · Infos 0
 `;
 
 test('the brief has the agreed shape', () => {
-  assert.equal(renderMarkdown(report(), 39), EXPECTED);
+  assert.equal(renderMarkdown(report(), 40), EXPECTED);
 });
 
 test('the brief opens with the target and the score', () => {
-  const lines = renderMarkdown(report(), 39).split('\n');
+  const lines = renderMarkdown(report(), 40).split('\n');
   assert.equal(lines[0], '# AEOLint report — https://example.com');
   assert.equal(lines[1], '');
   assert.equal(
@@ -127,7 +127,7 @@ test('the sections come in error warning info order', () => {
       suggestion: 'fix.',
     },
   ];
-  const md = renderMarkdown(r, 39);
+  const md = renderMarkdown(r, 40);
 
   assert.ok(md.indexOf('## Errors') < md.indexOf('## Warnings'), md);
   assert.ok(md.indexOf('## Warnings') < md.indexOf('## Infos'), md);
@@ -144,7 +144,7 @@ test('a missing detail omits its line entirely', () => {
       suggestion: 'Add a unique <title> of 10-60 characters.',
     },
   ];
-  const md = renderMarkdown(r, 39);
+  const md = renderMarkdown(r, 40);
 
   // The fix is there; the location and the example are not.
   assert.ok(md.includes('  - Fix: Add a unique <title> of 10-60 characters.\n'));
@@ -167,7 +167,7 @@ test('a multi-line example is collapsed onto one line', () => {
         '<meta property="og:title" content="...">\n<meta property="og:image" content="...">',
     },
   ];
-  const md = renderMarkdown(r, 39);
+  const md = renderMarkdown(r, 40);
 
   // One line, with the newline turned into a literal escape.
   const line = md.split('\n').find((l) => l.startsWith('  - Example:'));
@@ -184,7 +184,7 @@ test('a report without findings has no sections', () => {
   r.score = 100;
   r.grade = 'A';
 
-  const md = renderMarkdown(r, 39);
+  const md = renderMarkdown(r, 40);
   assert.equal(
     md,
     '# AEOLint report — https://example.com\n\n' +
