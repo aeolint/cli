@@ -72,7 +72,29 @@ aeolint init
 | `--markdown` | Emit a Markdown report brief, written for an agent to act on. Cannot be combined with `--json`. |
 | `--config <path>` | Use a specific `aeolint.config.json`. |
 | `--fail-under <score>` | Exit with code 1 when the score drops below this value. |
+| `--share` | Print a share link with the report in it — no server, no expiry, the link *is* the data. |
 | `--force` | (`aeolint init` only) Overwrite an existing config file. |
+
+### The share link
+
+```text
+report JSON → deflate-raw → base64url → ?r=
+```
+
+The JSON is compact and its **key order is the format** — `target`, `score`,
+`grade`, `counts`, `findings`, `rulesTotal`, `rulesChecked`, `preset`. The Rust
+CLI and the browser build the same order.
+
+The compression is **our own deterministic DEFLATE encoder**, not the
+platform's: zlib's output changed between versions, and "compress it the
+usual way" is not a stable contract. A share link has to be the same string
+everywhere.
+
+The expected bytes live in **one** file —
+[`aeolint/sdk/fixtures/share-vector.json`](https://github.com/aeolint/sdk/blob/main/fixtures/share-vector.json) —
+and all three engines (this CLI, the Rust CLI, the web app) measure themselves
+against it. Two copies of a pinned string drift silently: change one side,
+the other still passes its own test, and the link stops opening.
 
 ### Presets
 
